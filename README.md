@@ -16,6 +16,8 @@ meaning and has an LLM write the answer from them, with its sources. This techni
 
 There is no user interface. You use it through its endpoints, or the test page that FastAPI provides.
 
+New to RAG? The [project guide](docs/PROJECT_GUIDE.md) explains the whole project in plain words.
+
 ## What happens to a file
 
 1. **Extract.** The text is read from the `.pdf` or `.txt` file.
@@ -25,6 +27,13 @@ There is no user interface. You use it through its endpoints, or the test page t
    into a SQL database.
 
 If saving fails partway, the vectors are removed again, so no half-stored document is left behind.
+
+### The two chunking strategies
+
+| Strategy | How it splits | Good for |
+| --- | --- | --- |
+| `fixed_size` | Equal windows of characters, even in the middle of a sentence | Text without clear sentences, such as logs or lists |
+| `sentence` | Whole sentences, packed together up to the size limit | Articles, reports and other normal writing |
 
 ## What happens to a chat message
 
@@ -37,13 +46,6 @@ If saving fails partway, the vectors are removed again, so no half-stored docume
 
 The LLM never saves a booking by itself. It only reads the details out of the message. The code rejects
 invalid emails and past dates, shows you the full booking, and saves it once you confirm.
-
-### The two chunking strategies
-
-| Strategy | How it splits | Good for |
-| --- | --- | --- |
-| `fixed_size` | Equal windows of characters, even in the middle of a sentence | Text without clear sentences, such as logs or lists |
-| `sentence` | Whole sentences, packed together up to the size limit | Articles, reports and other normal writing |
 
 ## Get started
 
@@ -185,14 +187,15 @@ app/
   vectorstore/    Saves and searches vectors in Qdrant
   db/             Tables and queries for metadata and bookings
   core/           Settings and errors
+docs/             The project guide
 tests/            Automated tests
 ```
 
 New here? Start with `ingest` in `app/ingestion/service.py` for uploads, and `send` in
 `app/chat/service.py` for the chat. Each calls its steps in order.
 
-The LLM, the embedding model and the vector store each sit behind a small interface (`base.py`). To add another
-provider, implement that interface and register it in `factory.py`.
+The LLM, the embedding model and the vector store each sit behind a small interface (`base.py`). To
+add another provider, implement that interface and register it in `factory.py`.
 
 ## Run the checks
 
@@ -211,6 +214,7 @@ The tests need no internet connection, API key or Redis, because they use small 
   internet as it is.
 - A conversation is forgotten 7 days after its last message, and the LLM sees the latest 20 messages.
 - Two people can book the same time. The API doesn't check a calendar or send emails.
+- A saved booking can't be changed or cancelled through the API.
 - Uploading the same file twice stores it twice.
 - The built-in Qdrant works with one server process. To run several workers, use a Qdrant server.
 - Tables are created at startup. There are no database migrations yet.
