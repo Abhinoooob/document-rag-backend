@@ -146,6 +146,19 @@ def test_cancelling_forgets_the_draft(client: TestClient, chat_model: ScriptedCh
     assert prompt["unfinished_booking"] is None
 
 
+def test_a_saved_booking_is_not_reported_as_cancelled(
+    client: TestClient, chat_model: ScriptedChatModel
+) -> None:
+    chat_model.will_understand("book_interview", **DETAILS)
+    session_id = str(send(client, "Book it")["session_id"])
+    chat_model.will_understand("book_interview", decision="confirm")
+    send(client, "Yes", session_id)
+
+    chat_model.will_understand("book_interview", decision="cancel")
+    assert "can't change or cancel" in str(send(client, "Cancel it", session_id)["answer"])
+    assert len(bookings(client)) == 1
+
+
 def test_history_can_be_read_and_deleted_and_keeps_only_recent_messages(
     client: TestClient, chat_model: ScriptedChatModel
 ) -> None:

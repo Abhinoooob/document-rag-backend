@@ -33,6 +33,11 @@ from app.vectorstore.base import SearchHit
 _MODEL_CITATION = re.compile(r"\s*【(\d+)[^】]*】")
 
 _NOTHING_FOUND = "I couldn't find anything about that in the uploaded documents."
+_DRAFT_CANCELLED = "Okay, I've stopped. No booking was saved."
+_NOTHING_TO_CANCEL = (
+    "There is no unfinished booking to cancel. I can't change or cancel bookings that are "
+    "already saved."
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,7 +108,7 @@ class ChatService:
         now: datetime,
     ) -> ChatTurn:
         if understood.decision == "cancel":
-            return ChatTurn("Okay, I've stopped. No booking was saved.", None)
+            return ChatTurn(_DRAFT_CANCELLED if draft else _NOTHING_TO_CANCEL, None)
 
         current = draft or BookingDraft()
         details = BookingDetails.model_validate(understood.model_dump())
