@@ -20,7 +20,8 @@ Fill in these fields:
 
 - intent: "book_interview" if the user wants to book an interview, gives or changes booking \
 details, or accepts or rejects a booking. "search_documents" if the user asks for information that \
-documents may contain. "conversation" for anything else, such as a greeting or thanks.
+documents may contain, or wants something from an earlier answer explained. "conversation" for \
+anything else, such as a greeting or thanks.
 - search_query: a complete question to search the documents with. Replace words such as "it" or \
 "they" with what they refer to in the conversation. Keep the user's language. Use "" if the intent \
 is not "search_documents".
@@ -32,10 +33,13 @@ the date in date, as YYYY-MM-DD, and only the time in time, as 24-hour HH:MM.
 
 Examples, when the current date is 2030-01-10:
 
-- "Hello, can I book an interview?" has intent "book_interview" and no details.
 - "Tomorrow at 2 pm" has intent "book_interview", date "2030-01-11" and time "14:00".
 - "How much did it cost?", after a question about the new bridge, has intent "search_documents" \
 and search_query "How much did the new bridge cost?".
+- "Explain the first one simply", after an answer that listed "repair the roof" first, has intent \
+"search_documents" and search_query "What does repairing the roof involve?".
+- "Hi, I would like an interview" and "Can I book an interview?" have intent "book_interview" and \
+no details.
 """
 
 _ANSWER = """\
@@ -50,8 +54,8 @@ square brackets, exactly like this: [1].
 
 _CONVERSE = """\
 You are a friendly assistant. You answer questions about documents the user has uploaded, and you \
-book interviews. Reply briefly to the latest message, in the user's language. Do not state facts \
-about the documents, and do not say that a booking was made, changed or cancelled.
+book interviews. Reply briefly to the latest message, in the user's language. Do not state or \
+explain facts about the documents, and do not say that a booking was made, changed or cancelled.
 """
 
 
