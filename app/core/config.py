@@ -31,8 +31,8 @@ class Settings(BaseSettings):
     openai_embedding_dimension: int = Field(default=1536, gt=0)
 
     llm_api_key: SecretStr | None = None
-    llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
-    llm_model: str = "gemini-3.8-flash"
+    llm_base_url: str = "https://api.groq.com/openai/v1"
+    llm_model: str = "openai/gpt-oss-120b"
 
     redis_url: str = "redis://localhost:6379/0"
     chat_max_messages: int = Field(default=20, ge=2)

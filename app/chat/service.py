@@ -1,5 +1,6 @@
 """Conversation workflow: understand the message, then answer it or continue a booking."""
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -27,6 +28,9 @@ from app.db.bookings import BookingRepository
 from app.db.models import InterviewBooking
 from app.llm.base import ChatMessage, ChatModel
 from app.vectorstore.base import SearchHit
+
+# Some models cite passages in their own style, such as 【1†L1-L4】.
+_MODEL_CITATION = re.compile(r"\s*【(\d+)[^】]*】")
 
 _NOTHING_FOUND = "I couldn't find anything about that in the uploaded documents."
 
@@ -89,7 +93,7 @@ class ChatService:
         if not passages:
             return ChatTurn(_NOTHING_FOUND, draft)
         answer = await self._chat_model.reply(answer_prompt(history, message, passages))
-        return ChatTurn(answer, draft, sources=passages)
+        return ChatTurn(_MODEL_CITATION.sub(r" [\1]", answer), draft, sources=passages)
 
     async def _continue_booking(
         self,

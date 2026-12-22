@@ -1,4 +1,4 @@
-"""LLM access through the OpenAI chat API, which Gemini, OpenAI and Ollama all offer."""
+"""LLM access through the OpenAI chat API, which Groq, OpenAI, Gemini and Ollama all offer."""
 
 import logging
 from collections.abc import Sequence

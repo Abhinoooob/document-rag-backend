@@ -49,7 +49,7 @@ class ScriptedChatModel:
 
     async def reply(self, messages: Sequence[ChatMessage]) -> str:
         self.prompts.append(messages)
-        return "Scripted answer [1]"
+        return "Scripted answer【1†L1-L4】"
 
     async def extract[T: BaseModel](self, messages: Sequence[ChatMessage], schema: type[T]) -> T:
         self.prompts.append(messages)

@@ -52,8 +52,8 @@ You need:
 - **Python 3.12 or newer**
 - **Redis**, for the chat. On Windows, install the Redis-compatible Memurai with
   `winget install Memurai.MemuraiDeveloper`.
-- **A Gemini API key**, for the chat. You can create one in
-  [Google AI Studio](https://aistudio.google.com/apikey).
+- **A Groq API key**, for the chat. Groq has a free plan, and you can create a key in its
+  [console](https://console.groq.com/keys).
 
 Uploading documents works without Redis and without a key.
 
@@ -151,14 +151,14 @@ An upload accepts these form fields:
 | --- | --- | --- |
 | Web framework | FastAPI | |
 | Embeddings | FastEmbed, a local model that works best with English | OpenAI |
-| LLM | Google Gemini | Any service with an OpenAI-compatible API, such as OpenAI or Ollama |
+| LLM | `gpt-oss-120b`, hosted by Groq | Any service with an OpenAI-compatible API, such as OpenAI, Gemini or Ollama |
 | Chat memory | Redis | |
 | Vector store | Qdrant, running inside the app | A Qdrant server or Qdrant Cloud |
 | Metadata and bookings | SQLite | PostgreSQL |
 
 Except for the LLM, everything runs on your own machine by default. The LLM provider receives your
-messages and the passages used to answer them. Google may use content sent on Gemini's free tier to
-improve its products, so keep confidential documents out of it.
+messages and the passages used to answer them, so check its data policy before you upload anything
+confidential.
 
 To change something, edit `.env`:
 
