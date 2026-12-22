@@ -1,7 +1,7 @@
 [project]
 name = "document-rag-backend"
 version = "0.1.0"
-description = "FastAPI backend that makes PDF and text files searchable by meaning"
+description = "FastAPI backend for document question answering (RAG) and interview booking"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -15,12 +15,15 @@ dependencies = [
     "cryptography>=43",
     "qdrant-client>=1.12",
     "fastembed>=0.4",
-    "openai>=1.50",
+    "openai>=1.92",
+    "redis>=5.0",
+    "pydantic[email]>=2.8",
+    "tzdata",
 ]
 
 [project.optional-dependencies]
 postgres = ["asyncpg>=0.29"]
-dev = ["pytest>=8", "httpx2", "mypy>=1.11", "ruff>=0.6", "reportlab>=4"]
+dev = ["pytest>=8", "fakeredis[lua]>=2.26", "httpx2", "mypy>=1.11", "ruff>=0.6", "reportlab>=4"]
 
 [build-system]
 requires = ["setuptools>=69"]

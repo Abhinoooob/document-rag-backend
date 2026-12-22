@@ -1,18 +1,20 @@
 # Document RAG Backend
 
-Upload a PDF or text file, and this API makes it searchable by meaning.
+Upload your documents, ask questions about them, and book an interview, all through one API.
 
-It reads the text, splits it into small pieces, turns each piece into an embedding (a list of numbers
-that represents its meaning), and stores the result. That is the groundwork for a chatbot that answers
-questions from your own documents, a technique known as RAG (retrieval-augmented generation).
+The answers come from your own files. When you ask something, the API finds the passages closest in
+meaning and has an LLM write the answer from them, with its sources. This technique is known as RAG
+(retrieval-augmented generation).
 
-## Where the project stands
+## What it can do
 
-- [x] **Document ingestion API:** upload, text extraction, chunking, embeddings and storage
-- [ ] **Conversational API:** ask questions over several turns, with chat memory in Redis
-- [ ] **Interview booking:** collect a name, email, date and time through the chat
+- **Take in documents.** Upload `.pdf` and `.txt` files and choose how they are split.
+- **Answer questions.** Follow-up questions work too: ask "Who wrote the report?" and then "When did
+  they finish it?"
+- **Book interviews.** The chat collects a name, email, date and time over as many messages as it
+  takes, checks them, and saves the booking after you say yes.
 
-So today you can add, inspect and delete documents. You can't chat with them yet.
+There is no user interface. You use it through its endpoints, or the test page that FastAPI provides.
 
 ## What happens to a file
 
@@ -24,6 +26,18 @@ So today you can add, inspect and delete documents. You can't chat with them yet
 
 If saving fails partway, the vectors are removed again, so no half-stored document is left behind.
 
+## What happens to a chat message
+
+1. **Remember.** The recent messages of the conversation are read from Redis.
+2. **Understand.** The LLM decides whether the message is a question, part of a booking or small talk.
+   It also rewrites follow-ups, so "When did they finish it?" becomes a question that makes sense by
+   itself.
+3. **Respond.** For a question, the closest passages are found in Qdrant and the LLM answers from
+   them. For a booking, ordinary code checks each detail and asks for whatever is missing.
+
+The LLM never saves a booking by itself. It only reads the details out of the message. The code rejects
+invalid emails and past dates, shows you the full booking, and saves it once you confirm.
+
 ### The two chunking strategies
 
 | Strategy | How it splits | Good for |
@@ -33,7 +47,15 @@ If saving fails partway, the vectors are removed again, so no half-stored docume
 
 ## Get started
 
-You need Python 3.12 or newer. You don't need an API key, Docker or a database server.
+You need:
+
+- **Python 3.12 or newer**
+- **Redis**, for the chat. On Windows, install the Redis-compatible Memurai with
+  `winget install Memurai.MemuraiDeveloper`.
+- **A Gemini API key**, for the chat. You can create one in
+  [Google AI Studio](https://aistudio.google.com/apikey).
+
+Uploading documents works without Redis and without a key.
 
 ```powershell
 git clone https://github.com/Abhinoooob/document-rag-backend.git
@@ -41,13 +63,31 @@ cd document-rag-backend
 py -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
+copy .env.example .env
+```
+
+On macOS or Linux, use `python3 -m venv .venv`, `source .venv/bin/activate` and `cp` instead.
+
+Open `.env`, put your key after `LLM_API_KEY=`, and start the server:
+
+```powershell
 uvicorn app.main:app --reload
 ```
 
-On macOS or Linux, use `python3 -m venv .venv` and `source .venv/bin/activate` instead.
-
 Now open http://127.0.0.1:8000/docs and try an upload from the browser. The first one takes a little
 longer, because it downloads the embedding model (about 65 MB) into `data/models`.
+
+Then try `POST /api/v1/chat` with a question about your document:
+
+```json
+{ "message": "What is this document about?" }
+```
+
+The response contains a `session_id`. Send it with your next message to continue the conversation:
+
+```json
+{ "message": "I'd like to book an interview", "session_id": "the id you received" }
+```
 
 ### Upload from the command line
 
@@ -82,6 +122,19 @@ The answer describes what was stored:
 | `GET /api/v1/documents/{document_id}` | Show the details of one document |
 | `GET /api/v1/documents/{document_id}/chunks` | Read its chunks |
 | `DELETE /api/v1/documents/{document_id}` | Delete it, along with its vectors |
+| `POST /api/v1/chat` | Send a message: ask a question or book an interview |
+| `GET /api/v1/chat/{session_id}` | Read the remembered conversation |
+| `DELETE /api/v1/chat/{session_id}` | Forget the conversation |
+| `GET /api/v1/bookings` | List the saved interview bookings |
+| `GET /api/v1/bookings/{booking_id}` | Show one booking |
+
+A chat message accepts these JSON fields:
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `message` | Yes | Your message, up to 4000 characters |
+| `session_id` | No | Leave it out to start a new conversation |
+| `document_ids` | No | Search only these documents |
 
 An upload accepts these form fields:
 
@@ -98,13 +151,21 @@ An upload accepts these form fields:
 | --- | --- | --- |
 | Web framework | FastAPI | |
 | Embeddings | FastEmbed, a local model that works best with English | OpenAI |
+| LLM | Google Gemini | Any service with an OpenAI-compatible API, such as OpenAI or Ollama |
+| Chat memory | Redis | |
 | Vector store | Qdrant, running inside the app | A Qdrant server or Qdrant Cloud |
-| Metadata | SQLite | PostgreSQL |
+| Metadata and bookings | SQLite | PostgreSQL |
 
-The defaults keep setup short: everything runs on your own machine. To switch, copy `.env.example` to
-`.env` and edit it:
+Except for the LLM, everything runs on your own machine by default. The LLM provider receives your
+messages and the passages used to answer them. Google may use content sent on Gemini's free tier to
+improve its products, so keep confidential documents out of it.
 
-- **OpenAI:** set `EMBEDDING_PROVIDER=openai` and `OPENAI_API_KEY`.
+To change something, edit `.env`:
+
+- **Another LLM:** set `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY`. The model must support structured
+  output (JSON schema).
+- **Interview timezone:** set `BOOKING_TIMEZONE`. It is `Asia/Kathmandu` by default.
+- **OpenAI embeddings:** set `EMBEDDING_PROVIDER=openai` and `OPENAI_API_KEY`.
 - **Qdrant server:** set `QDRANT_URL`, and `QDRANT_API_KEY` if it needs one.
 - **PostgreSQL:** run `pip install -e ".[postgres]"` and set `DATABASE_URL`.
 
@@ -118,16 +179,19 @@ app/
   main.py         Creates the app and starts everything
   api/            Endpoints and the shape of their responses
   ingestion/      Text extraction, chunking, and the workflow that joins the steps
+  chat/           Chat memory, retrieval, prompts, booking rules and the workflow
+  llm/            Talks to the LLM
   embeddings/     Turns text into vectors (local model or OpenAI)
   vectorstore/    Saves and searches vectors in Qdrant
-  db/             Tables and queries for the metadata
+  db/             Tables and queries for metadata and bookings
   core/           Settings and errors
 tests/            Automated tests
 ```
 
-New here? Start with `ingest` in `app/ingestion/service.py`. It calls every step in order.
+New here? Start with `ingest` in `app/ingestion/service.py` for uploads, and `send` in
+`app/chat/service.py` for the chat. Each calls its steps in order.
 
-The embedding model and the vector store each sit behind a small interface (`base.py`). To add another
+The LLM, the embedding model and the vector store each sit behind a small interface (`base.py`). To add another
 provider, implement that interface and register it in `factory.py`.
 
 ## Run the checks
@@ -138,12 +202,15 @@ mypy app tests
 ruff check .
 ```
 
-The tests need no internet connection, because they use a small stand-in for the embedding model.
+The tests need no internet connection, API key or Redis, because they use small stand-ins for them.
 
 ## Good to know
 
 - Scanned PDFs are rejected, because they contain pictures of text and there is no OCR yet.
-- There is no login. Don't put the API on the public internet as it is.
+- There is no login. Anyone who can reach the API can read the bookings, so don't put it on the public
+  internet as it is.
+- A conversation is forgotten 7 days after its last message, and the LLM sees the latest 20 messages.
+- Two people can book the same time. The API doesn't check a calendar or send emails.
 - Uploading the same file twice stores it twice.
 - The built-in Qdrant works with one server process. To run several workers, use a Qdrant server.
 - Tables are created at startup. There are no database migrations yet.

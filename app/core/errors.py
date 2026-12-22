@@ -11,6 +11,14 @@ class DocumentNotFoundError(AppError):
     status_code = 404
 
 
+class BookingNotFoundError(AppError):
+    status_code = 404
+
+
+class SessionBusyError(AppError):
+    status_code = 409
+
+
 class FileTooLargeError(AppError):
     status_code = 413
 
@@ -35,3 +43,11 @@ class EmbeddingError(AppError):
 
 class VectorStoreError(AppError):
     status_code = 502
+
+
+class ChatModelError(AppError):
+    status_code = 502
+
+
+class ChatNotConfiguredError(AppError):
+    status_code = 503

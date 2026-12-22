@@ -1,15 +1,19 @@
 import math
 import re
 import zlib
+from collections import deque
 from collections.abc import Iterator, Sequence
 from io import BytesIO
 from pathlib import Path
 
 import pytest
+from fakeredis import FakeAsyncRedis
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
 from reportlab.pdfgen.canvas import Canvas
 
 from app.core.config import Settings
+from app.llm.base import ChatMessage
 from app.main import create_app
 
 
@@ -33,6 +37,32 @@ class WordHashEmbedder:
         return [value / norm for value in vector]
 
 
+class ScriptedChatModel:
+    """Stand-in for an LLM: returns prepared interpretations and records its prompts."""
+
+    def __init__(self) -> None:
+        self.interpretations: deque[dict[str, str]] = deque()
+        self.prompts: list[Sequence[ChatMessage]] = []
+
+    def will_understand(self, intent: str, **values: str) -> None:
+        self.interpretations.append({"intent": intent, **values})
+
+    async def reply(self, messages: Sequence[ChatMessage]) -> str:
+        self.prompts.append(messages)
+        return "Scripted answer [1]"
+
+    async def extract[T: BaseModel](self, messages: Sequence[ChatMessage], schema: type[T]) -> T:
+        self.prompts.append(messages)
+        empty = {"name": None, "email": None, "date": None, "time": None}
+        defaults = {**empty, "search_query": "", "decision": "none"}
+        return schema.model_validate({**defaults, **self.interpretations.popleft()})
+
+
+@pytest.fixture
+def chat_model() -> ScriptedChatModel:
+    return ScriptedChatModel()
+
+
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(
@@ -45,8 +75,13 @@ def settings(tmp_path: Path) -> Settings:
 
 
 @pytest.fixture
-def client(settings: Settings) -> Iterator[TestClient]:
-    app = create_app(settings, embedder_factory=lambda _: WordHashEmbedder())
+def client(settings: Settings, chat_model: ScriptedChatModel) -> Iterator[TestClient]:
+    app = create_app(
+        settings,
+        embedder_factory=lambda _: WordHashEmbedder(),
+        chat_model_factory=lambda _: chat_model,
+        redis_factory=lambda _: FakeAsyncRedis(decode_responses=True),
+    )
     with TestClient(app) as test_client:
         yield test_client
 

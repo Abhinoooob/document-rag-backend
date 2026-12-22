@@ -1,6 +1,6 @@
 """ORM models."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
 from uuid import UUID, uuid4
 
 from sqlalchemy import DateTime, Dialect, ForeignKey, String, Text, TypeDecorator, UniqueConstraint
@@ -56,3 +56,16 @@ class DocumentChunk(Base):
     start_char: Mapped[int]
     end_char: Mapped[int]
     page_number: Mapped[int | None]
+
+
+class InterviewBooking(Base):
+    __tablename__ = "interview_bookings"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    session_id: Mapped[UUID] = mapped_column(index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    email: Mapped[str] = mapped_column(String(320))
+    interview_date: Mapped[date]
+    interview_time: Mapped[time]
+    timezone: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utc_now)

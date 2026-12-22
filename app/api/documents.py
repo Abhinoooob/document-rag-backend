@@ -4,9 +4,15 @@ from pathlib import PureWindowsPath
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, File, Form, UploadFile, status
 
-from app.api.dependencies import DocumentRepositoryDep, IngestionServiceDep, ResourcesDep
+from app.api.dependencies import (
+    DocumentRepositoryDep,
+    IngestionServiceDep,
+    Limit,
+    Offset,
+    ResourcesDep,
+)
 from app.api.schemas import ChunkResponse, DocumentResponse, ErrorResponse
 from app.core.errors import DocumentNotFoundError, FileTooLargeError
 from app.ingestion.chunking import ChunkingStrategy
@@ -16,9 +22,6 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 
 _MAX_FILENAME_LENGTH = 255
 _NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorResponse}}
-
-Limit = Annotated[int, Query(ge=1, le=200)]
-Offset = Annotated[int, Query(ge=0)]
 
 
 @router.post(
